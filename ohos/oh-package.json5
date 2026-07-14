@@ -1,0 +1,11 @@
+{
+  "name": "flutter_webrtc",
+  "version": "1.0.0",
+  "description": "Flutter WebRTC OHOS plugin.",
+  "main": "index.ets",
+  "author": "",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@ohos/webrtc": "1.0.2"
+  }
+}
