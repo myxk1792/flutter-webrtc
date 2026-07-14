@@ -25,16 +25,16 @@ Enterprise Grade APIs for Feeds, Chat, & Video. <a href="https://getstream.io/vi
 
 ## Functionality
 
-| Feature | Android | iOS | [Web](https://flutter.dev/web) | macOS | Windows | Linux | [Embedded](https://github.com/sony/flutter-elinux) | [Fuchsia](https://fuchsia.dev/) |
-| :-------------: | :-------------:| :-----: | :-----: | :-----: | :-----: | :-----: | :-----: | :-----: |
-| Audio/Video | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | |
-| Data Channel | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | |
-| Screen Capture | :heavy_check_mark: | [:heavy_check_mark:(*)](https://github.com/flutter-webrtc/flutter-webrtc/wiki/iOS-Screen-Sharing) | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | |
-| Unified-Plan | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | |
-| Simulcast | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | |
-| MediaRecorder | :warning: | :warning: | :heavy_check_mark: | | | | | |
-| End to End Encryption | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | |
-| Insertable Streams | | | | | | | | |
+| Feature | Android | iOS | [Web](https://flutter.dev/web) | macOS | Windows | Linux | [Embedded](https://github.com/sony/flutter-elinux) | [Fuchsia](https://fuchsia.dev/) | OHOS |
+| :-------------: | :-------------:| :-----: | :-----: | :-----: | :-----: | :-----: | :-----: | :-----: | :---: |
+| Audio/Video | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | | :heavy_check_mark: |
+| Data Channel | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | | :heavy_check_mark: |
+| Screen Capture | :heavy_check_mark: | [:heavy_check_mark:(*)](https://github.com/flutter-webrtc/flutter-webrtc/wiki/iOS-Screen-Sharing) | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | | :heavy_check_mark: |
+| Unified-Plan | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | | :heavy_check_mark: |
+| Simulcast | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | | :heavy_check_mark: |
+| MediaRecorder | :warning: | :warning: | :heavy_check_mark: | | | | | | |
+| End to End Encryption | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | | :heavy_check_mark: |
+| Insertable Streams | | | | | | | | | |
 
 Additional platform/OS support from the other community
 
@@ -42,6 +42,64 @@ Additional platform/OS support from the other community
 - flutter-elinux(WIP): <https://github.com/sony/flutter-elinux-plugins/issues/7>
 
 Add `flutter_webrtc` as a [dependency in your pubspec.yaml file](https://flutter.io/using-packages/).
+
+### HarmonyOS / OpenHarmony (OHOS)
+
+This fork adds support for HarmonyOS (OHOS) devices via the Flutter OHOS embedding.
+
+**Prerequisites:**
+
+- [DevEco Studio](https://developer.huawei.com/consumer/en/deveco-studio/) installed
+- Flutter OHOS engine configured (`flutter_flutter` with OHOS support)
+- A HarmonyOS device or emulator running API 12+
+
+**Setup in your Flutter project:**
+
+1. Add the dependency in `pubspec.yaml`:
+   ```yaml
+   flutter_webrtc:
+     git:
+       url: https://gitcode.com/u010458808/flutter-webrtc.git
+   ```
+
+2. Configure the OHOS module in your project's `ohos/entry/src/main/module.json5`:
+   ```json5
+   {
+     "module": {
+       "requestPermissions": [
+         { "name": "ohos.permission.INTERNET" },
+         { "name": "ohos.permission.CAMERA",
+           "reason": "$string:camera_permission_reason",
+           "usedScene": { "abilities": ["EntryAbility"], "when": "inuse" } },
+         { "name": "ohos.permission.MICROPHONE",
+           "reason": "$string:microphone_permission_reason",
+           "usedScene": { "abilities": ["EntryAbility"], "when": "inuse" } }
+       ]
+     }
+   }
+   ```
+
+3. Run on your device:
+   ```bash
+   cd your_project
+   flutter run --device-id <your-ohos-device-id>
+   ```
+
+**Audio Routing:**
+
+The OHOS adapter automatically routes audio to the built-in speaker using the OHOS `AudioRoutingManager.setCommunicationDevice(SPEAKER)` API when a call starts.
+
+**Keep Screen On:**
+
+Call `keepScreenOn` via the method channel to prevent screen lock during calls:
+```dart
+const MethodChannel('FlutterWebRTC.Method').invokeMethod('keepScreenOn');
+```
+
+**Limitations:**
+
+- Local audio capture uses `@ohos/webrtc v1.0.2`. On some devices, the native `createAudioSource()` may not work correctly. Audio reception (playout) is unaffected.
+- Screen keep-away and audio routing are provided as best-effort platform channel calls.
 
 ### iOS
 
