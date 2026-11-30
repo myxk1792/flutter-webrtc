@@ -8,11 +8,22 @@ import media from '@ohos.multimedia.media';
 import window from '@ohos.window';
 import ohosAudio from '@ohos.multimedia.audio';
 import webrtc from '@ohos/webrtc';
-import type { AudioDeviceModule, AudioSource, DisplayMediaStreamOptions, MediaDeviceInfo, MediaDevices, MediaStream, MediaStreamConstraints, MediaStreamTrack, MediaTrackConstraints, MessageEvent, NativeVideoRenderer, PeerConnectionFactory, RTCDataChannel, RTCDataChannelEvent, RTCDataChannelInit, RTCIceCandidate, RTCIceCandidateInit, RTCConfiguration, RTCOfferOptions, RTCAnswerOptions, RTCPeerConnection, RTCPeerConnectionIceEvent, RTCRtpReceiver, RTCRtpSender, RTCTrackEvent, RTCRtpTransceiver, RTCRtpTransceiverDirection, RTCRtpTransceiverInit, RTCSdpType, RTCSessionDescription, RTCSessionDescriptionInit } from '@ohos/webrtc/src/main/libohos_webrtc';
+import type { AudioDeviceModule, AudioSource, DisplayMediaStreamOptions, MediaDeviceInfo, MediaDevices, MediaStream, MediaStreamConstraints, MediaStreamTrack, MediaTrackConstraints, MessageEvent, NativeVideoRenderer, PeerConnectionFactory, RTCDataChannel, RTCDataChannelEvent, RTCDataChannelInit, RTCIceCandidate, RTCIceCandidateInit, RTCConfiguration, RTCOfferOptions, RTCAnswerOptions, RTCPeerConnection, RTCPeerConnectionIceEvent, RTCRtpReceiver, RTCRtpSender, RTCTrackEvent, RTCRtpTransceiver, RTCRtpTransceiverDirection, RTCRtpTransceiverInit, RTCSdpType, RTCSessionDescription, RTCSessionDescriptionInit, RTCStats, RTCStatsReport } from '@ohos/webrtc/src/main/libohos_webrtc';
 import type { Permissions } from '@ohos.abilityAccessCtrl';
 import type { WebRTCEngine } from './WebRTCEngine';
 import { CandidateReply, DataChannelEventReply, DataChannelReply, DescriptionReply, DeviceReply, PeerConnectionReply, PeerEventReply, ReceiverReply, SenderReply, SourcesReply, StateReply, StreamReply, TextureEventReply, TrackReply, TracksReply, TransceiverReply } from '../types/Replies';
 type Dict = Object;
+
+class StatRow {
+    id: string = '';
+    type: string = '';
+    timestamp: number = 0;
+    values: string = '';
+}
+
+class StatsReply {
+    stats: Array<StatRow> = [];
+}
 const TAG = 'NativeWebRTCEngine';
 const UNAVAILABLE_CODE = 'UNAVAILABLE';
 const UNSUPPORTED_CODE = 'UNSUPPORTED';
@@ -190,6 +201,9 @@ export default class NativeWebRTCEngine implements WebRTCEngine {
                 return true;
             case 'dataChannelClose':
                 this.dataChannelClose(call, result);
+                return true;
+            case 'getStats':
+                this.getStats(call, result);
                 return true;
             case 'getSignalingState':
             case 'getIceGatheringState':
@@ -1093,6 +1107,31 @@ export default class NativeWebRTCEngine implements WebRTCEngine {
         }
         catch {
             this.fail('dataChannelSend', result);
+        }
+    }
+    private getStats(call: MethodCall, result: MethodResult): void {
+        // Dart's getStats expects {stats: [{id, type, timestamp, values}]}. Values
+        // travel as JSON: ArkTS strict mode cannot index an RTCStats interface.
+        try {
+            const state = this.requirePeerConnection(call);
+            state.pc.getStats().then((report: RTCStatsReport): void => {
+                const reply = new StatsReply();
+                report.stats.forEach((stat: RTCStats, key: string): void => {
+                    const row = new StatRow();
+                    row.id = stat.id ?? key;
+                    row.type = stat.type;
+                    row.timestamp = (typeof stat.timestamp === 'number') ? stat.timestamp : Date.now();
+                    row.values = JSON.stringify(stat);
+                    reply.stats.push(row);
+                });
+                result.success(reply);
+            }).catch((error: Error): void => {
+                Log.e(TAG, `getStats failed: ${error.message}`);
+                this.fail('getStats', result);
+            });
+        }
+        catch {
+            this.fail('getStats', result);
         }
     }
     private dataChannelClose(call: MethodCall, result: MethodResult): void {

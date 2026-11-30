@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
@@ -464,8 +465,12 @@ class RTCPeerConnectionNative extends RTCPeerConnection {
       if (response != null) {
         List<dynamic> reports = response['stats'];
         for (var report in reports) {
+          // The OHOS plugin serialises stat fields as a JSON string: ArkTS strict
+          // mode cannot hand over an untyped RTCStats object as a map.
+          final raw = report['values'];
+          final values = raw is String ? jsonDecode(raw) : raw;
           stats.add(StatsReport(report['id'], report['type'],
-              (report['timestamp'] as num).toDouble(), report['values']));
+              (report['timestamp'] as num).toDouble(), values));
         }
       }
       return stats;
