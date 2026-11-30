@@ -1072,12 +1072,22 @@ export default class NativeWebRTCEngine implements WebRTCEngine {
             const state = this.requirePeerConnection(call);
             const dataChannelId: string = call.argument('dataChannelId');
             const channel = this.requireDataChannel(state, dataChannelId);
-            const data: string | ArrayBuffer = call.argument('data');
+            const data: Object = call.argument('data');
+            // The Flutter codec hands byte arrays over as Uint8Array, while
+            // @ohos/webrtc's send() takes ArrayBuffer. Passing the view itself
+            // throws and makes every binary frame disappear.
             if (typeof data === 'string') {
+                channel.send(data as string);
+            }
+            else if (data instanceof ArrayBuffer) {
                 channel.send(data);
             }
+            else if (data instanceof Uint8Array) {
+                const view: Uint8Array = data as Uint8Array;
+                channel.send(view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength));
+            }
             else {
-                channel.send(data as ArrayBuffer);
+                throw new Error('unsupported data channel payload');
             }
             result.success(null);
         }
@@ -1564,8 +1574,25 @@ export default class NativeWebRTCEngine implements WebRTCEngine {
         channel.onerror = (): void => this.dataChannelStateEvent(state, flutterId, 'error');
         channel.onmessage = (event: MessageEvent<Object>): void => {
             const reply = new DataChannelEventReply('dataChannelReceiveMessage');
-            reply.type = typeof event.data === 'string' ? 'text' : 'binary';
-            reply.data = event.data;
+            const payload: Object = event.data;
+            // StandardMessageCodec only serializes Uint8Array, not a raw
+            // ArrayBuffer; without this conversion binary replies never reach Dart.
+            if (typeof payload === 'string') {
+                reply.type = 'text';
+                reply.data = payload;
+            }
+            else if (payload instanceof ArrayBuffer) {
+                reply.type = 'binary';
+                reply.data = new Uint8Array(payload as ArrayBuffer);
+            }
+            else if (payload instanceof Uint8Array) {
+                reply.type = 'binary';
+                reply.data = payload;
+            }
+            else {
+                reply.type = 'binary';
+                reply.data = new Uint8Array(payload as ArrayBuffer);
+            }
             this.dataChannelEvent(state, flutterId, reply);
         };
     }
