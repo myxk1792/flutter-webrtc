@@ -4,6 +4,14 @@
 
 WebRTC plugin for Flutter Mobile/Desktop/Web
 
+> **Fork notice.** This repository is a fork of the HarmonyOS/OHOS port
+> [u010458808/flutter-webrtc](https://gitcode.com/u010458808/flutter-webrtc) (pinned at commit `8173a0e`),
+> which is based on the official
+> [cloudwebrtc/flutter-webrtc](https://github.com/cloudwebrtc/flutter-webrtc) v1.5.2.
+> The OHOS implementation is built on OpenHarmony TPC's
+> [`@ohos/webrtc`](https://gitcode.com/CPF-ApplicationTPC/ohos_webrtc) (ohpm package `@ohos/webrtc`).
+> See [Origin & changes in this fork](#origin--changes-in-this-fork) for the exact revisions.
+
 </br>
 <p align="center">
 <strong>Sponsored with 💖 &nbsp by</strong><br />
@@ -43,6 +51,22 @@ Additional platform/OS support from the other community
 
 Add `flutter_webrtc` as a [dependency in your pubspec.yaml file](https://flutter.io/using-packages/).
 
+## Origin & changes in this fork
+
+| Layer | Source | Revision / license |
+|---|---|---|
+| Upstream Flutter plugin | <https://github.com/cloudwebrtc/flutter-webrtc> | v1.5.2, MIT |
+| HarmonyOS/OHOS port this fork is based on | <https://gitcode.com/u010458808/flutter-webrtc> | `8173a0e`, MIT |
+| OHOS native WebRTC (`libohos_webrtc.so`) | <https://gitcode.com/CPF-ApplicationTPC/ohos_webrtc> | ohpm `@ohos/webrtc` 1.0.2, Apache-2.0 wrapper + BSD-3-Clause WebRTC |
+
+Changes on top of `8173a0e`: DataChannel payloads are converted between the Flutter
+`Uint8Array` and `@ohos/webrtc` `ArrayBuffer` shapes in both directions (binary frames used to
+open the channel and then never arrive), `getStats` is implemented so the host can read the
+selected candidate pair and round-trip time, and the accidentally committed `ohos/build/` and
+`ohos/oh_modules/` outputs are removed.
+
+Tag `ohos-1.5.2-dsh.1` is the revision used by dsh-Go's HarmonyOS build.
+
 ### HarmonyOS / OpenHarmony (OHOS)
 
 This fork adds support for HarmonyOS (OHOS) devices via the Flutter OHOS embedding.
@@ -59,7 +83,8 @@ This fork adds support for HarmonyOS (OHOS) devices via the Flutter OHOS embeddi
    ```yaml
    flutter_webrtc:
      git:
-       url: https://gitcode.com/u010458808/flutter-webrtc.git
+       url: https://github.com/myxk1792/flutter-webrtc.git
+       ref: ohos-1.5.2-dsh.1
    ```
 
 2. Configure the OHOS module in your project's `ohos/entry/src/main/module.json5`:
